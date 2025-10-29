@@ -1,0 +1,47 @@
+services:
+  web:
+    image: php:apache
+    volumes:
+      - ./www:/var/www/html
+    ports:
+      - "8080:80"
+    environment:
+      # Mude o valor para 'http://api-rb:4567' para usar a API em Ruby
+      - LINK_EXTRACTOR_API=http://api-py:5000
+      # - LINK_EXTRACTOR_API=http://api-rb:4567
+    depends_on:
+      - api-py
+      - api-rb
+
+  api-py:
+    build: ./api/py
+    ports:
+      - "5000:5000"
+    environment:
+      # Para desabilitar o cache, comente a linha abaixo
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - redis
+
+  api-rb:
+    build: ./api/rb
+    ports:
+      - "4567:4567"
+    environment:
+      # Para desabilitar o cache, comente a linha abaixo
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      - redis
+
+  redis:
+    image: "redis:alpine"
+
+  locust:
+    image: locustio/locust
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./locustfile.py:/mnt/locust/locustfile.py
+    command: -f /mnt/locust/locustfile.py --host http://web
+    depends_on:
+      - web
